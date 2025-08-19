@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025 에듀테크 코리아 페어 참석 조사</title>
+    <!-- Tailwind CSS CDN을 사용하여 스타일을 적용합니다. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <!-- 폼 컨테이너 -->
+    <div class="bg-white p-8 rounded-xl shadow-2xl max-w-lg w-full mb-6 transform transition-all duration-300 hover:shadow-xl">
+        <div class="text-center mb-6">
+            <h2 class="text-3xl font-extrabold text-gray-900 mb-2">2025 에듀테크 코리아 페어</h2>
+            <p class="text-sm text-gray-600">참석 가능 여부 및 날짜를 알려주세요.</p>
+        </div>
+
+        <!-- 폼 -->
+        <form id="attendance-form" class="space-y-6">
+            <!-- 이름 입력 필드 -->
+            <div>
+                <label for="name" class="block text-sm font-medium text-gray-700">성함</label>
+                <input type="text" id="name" name="name" required class="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-full shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-all duration-200">
+            </div>
+
+            <!-- 참석 가능 여부 라디오 버튼 -->
+            <fieldset>
+                <legend class="text-sm font-medium text-gray-700">참석 가능 여부</legend>
+                <div class="mt-2 space-y-2">
+                    <div class="flex items-center">
+                        <!-- onchange 속성 제거 -->
+                        <input id="can-attend-yes" name="can-attend" type="radio" value="yes" required class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300">
+                        <label for="can-attend-yes" class="ml-3 block text-sm font-medium text-gray-700">가능합니다</label>
+                    </div>
+                    <div class="flex items-center">
+                        <!-- onchange 속성 제거 -->
+                        <input id="can-attend-no" name="can-attend" type="radio" value="no" required class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300">
+                        <label for="can-attend-no" class="ml-3 block text-sm font-medium text-gray-700">어렵습니다</label>
+                    </div>
+                </div>
+            </fieldset>
+
+            <!-- 가능한 날짜 선택 체크박스 (참석 가능 시에만 표시) -->
+            <div id="date-options" class="space-y-2 hidden">
+                <p class="text-sm font-medium text-gray-700">가능한 날짜를 모두 선택해주세요.</p>
+                <div class="flex items-center">
+                    <input id="date-18" name="dates" type="checkbox" value="18" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                    <label for="date-18" class="ml-3 block text-sm text-gray-700">9월 18일 (목)</label>
+                </div>
+                <div class="flex items-center">
+                    <input id="date-19" name="dates" type="checkbox" value="19" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                    <label for="date-19" class="ml-3 block text-sm text-gray-700">9월 19일 (금)</label>
+                </div>
+                <div class="flex items-center">
+                    <input id="date-20" name="dates" type="checkbox" value="20" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                    <label for="date-20" class="ml-3 block text-sm text-gray-700">9월 20일 (토)</label>
+                </div>
+            </div>
+
+            <!-- 제출 버튼 -->
+            <div class="text-center pt-2">
+                <button type="submit" class="w-full inline-flex justify-center py-3 px-6 border border-transparent rounded-full shadow-sm text-base font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transform transition-transform duration-200 active:scale-95">
+                    제출하기
+                </button>
+            </div>
+        </form>
+
+        <!-- 메시지 박스 (제출 성공/실패 시 사용) -->
+        <div id="message-box" class="mt-6 hidden bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+            <span class="block sm:inline" id="message-text"></span>
+        </div>
+    </div>
+
+    <!-- 응답 목록 컨테이너 -->
+    <div class="bg-white p-8 rounded-xl shadow-2xl max-w-lg w-full transform transition-all duration-300 hover:shadow-xl">
+        <h3 class="text-2xl font-bold text-gray-900 mb-4">현재까지 제출된 응답</h3>
+        <div id="responses-list" class="space-y-4">
+            <!-- 응답 데이터가 여기에 동적으로 추가됩니다. -->
+            <div class="text-center text-gray-500 p-4">
+                <span class="loading-spinner animate-spin inline-block w-6 h-6 border-4 border-t-4 border-gray-200 border-t-blue-500 rounded-full"></span>
+                <p class="mt-2">응답을 불러오는 중입니다...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK 로드 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase 전역 변수 설정
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : null);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Firebase 초기화
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        
+        let userId = null;
+
+        // 참석 가능 여부에 따라 날짜 선택 옵션을 표시/숨김하는 함수
+        function toggleDateOptions(canAttend) {
+            const dateOptionsDiv = document.getElementById('date-options');
+            if (canAttend === 'yes') {
+                dateOptionsDiv.classList.remove('hidden');
+            } else {
+                dateOptionsDiv.classList.add('hidden');
+            }
+        }
+        
+        // 참석 가능 여부 라디오 버튼에 이벤트 리스너를 추가합니다.
+        document.querySelectorAll('input[name="can-attend"]').forEach(radio => {
+            radio.addEventListener('change', (event) => {
+                toggleDateOptions(event.target.value);
+            });
+        });
+
+        // Firebase 인증 상태 변경 리스너
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                userId = user.uid;
+                console.log("Firebase 인증 성공. User ID:", userId);
+                // 인증 완료 후 실시간 응답 리스너 시작
+                listenForResponses();
+            } else {
+                console.log("Firebase 인증 상태 변경: 로그아웃 상태");
+            }
+        });
+
+        // 폼 제출 이벤트 핸들러
+        document.getElementById('attendance-form').addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            // 폼 데이터를 수집합니다.
+            const name = document.getElementById('name').value;
+            const canAttend = document.querySelector('input[name="can-attend"]:checked').value;
+            let dates = [];
+            if (canAttend === 'yes') {
+                const checkedDates = document.querySelectorAll('input[name="dates"]:checked');
+                checkedDates.forEach(checkbox => {
+                    dates.push(checkbox.value);
+                });
+            }
+
+            const responseData = {
+                name: name,
+                canAttend: canAttend === 'yes' ? '가능' : '불가능',
+                dates: dates,
+                timestamp: serverTimestamp() // 서버 타임스탬프 추가
+            };
+
+            // Firestore에 데이터 추가
+            try {
+                // Public collection에 저장
+                const responseCollectionRef = collection(db, `/artifacts/${appId}/public/data/event-responses`);
+                await addDoc(responseCollectionRef, responseData);
+
+                // 제출 완료 메시지 표시
+                const messageBox = document.getElementById('message-box');
+                const messageText = document.getElementById('message-text');
+                messageBox.classList.remove('bg-red-100', 'border-red-400', 'text-red-700');
+                messageBox.classList.add('bg-green-100', 'border-green-400', 'text-green-700');
+                messageText.textContent = `제출이 완료되었습니다. 감사합니다.`;
+                messageBox.classList.remove('hidden');
+
+                // 폼 초기화
+                this.reset();
+                document.getElementById('date-options').classList.add('hidden');
+
+            } catch (e) {
+                console.error("문서 추가 중 오류 발생:", e);
+                const messageBox = document.getElementById('message-box');
+                const messageText = document.getElementById('message-text');
+                messageBox.classList.remove('bg-green-100', 'border-green-400', 'text-green-700');
+                messageBox.classList.add('bg-red-100', 'border-red-400', 'text-red-700');
+                messageText.textContent = `제출 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.`;
+                messageBox.classList.remove('hidden');
+            }
+        });
+        
+        // Firestore에서 실시간으로 응답을 불러와서 표시
+        function listenForResponses() {
+            const responsesList = document.getElementById('responses-list');
+            const responsesCollectionRef = collection(db, `/artifacts/${appId}/public/data/event-responses`);
+            const q = query(responsesCollectionRef);
+
+            onSnapshot(q, (querySnapshot) => {
+                responsesList.innerHTML = ''; // 목록 초기화
+                
+                if (querySnapshot.empty) {
+                     responsesList.innerHTML = `<p class="text-center text-gray-500">아직 제출된 응답이 없습니다.</p>`;
+                } else {
+                    querySnapshot.forEach((doc) => {
+                        const response = doc.data();
+                        const datesString = response.dates && response.dates.length > 0 ?
+                            `가능 날짜: ${response.dates.map(d => `${d}일`).join(', ')}` :
+                            '선택 날짜 없음';
+
+                        // 동적으로 응답 항목 생성
+                        const responseItem = document.createElement('div');
+                        responseItem.classList.add('bg-gray-50', 'p-4', 'rounded-lg', 'shadow-sm', 'border', 'border-gray-200');
+                        responseItem.innerHTML = `
+                            <p class="text-gray-900 font-semibold text-lg">${response.name} 선생님</p>
+                            <p class="text-gray-700 mt-1">참석 여부: <span class="font-medium">${response.canAttend}</span></p>
+                            <p class="text-gray-700 mt-1">${datesString}</p>
+                        `;
+                        responsesList.appendChild(responseItem);
+                    });
+                }
+            }, (error) => {
+                console.error("응답 불러오기 중 오류 발생:", error);
+                responsesList.innerHTML = `<p class="text-center text-red-500">응답을 불러오는 데 실패했습니다.</p>`;
+            });
+        }
+        
+        // 페이지 로드 시 인증 및 초기화
+        window.onload = async () => {
+            try {
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Firebase 인증에 실패했습니다.", error);
+            }
+        };
+    </script>
+</body>
+</html>
